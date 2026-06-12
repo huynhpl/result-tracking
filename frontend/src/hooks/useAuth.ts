@@ -20,6 +20,7 @@ export function useAuth() {
   const logout = useCallback(async () => {
     await apiFetch('/api/auth-logout', { method: 'POST' }).catch(() => {})
     setAuth({ role: null, studentCode: null, name: null, loading: false })
+    window.location.href = '/login'
   }, [])
 
   return { ...auth, logout }

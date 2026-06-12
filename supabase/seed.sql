@@ -4,14 +4,14 @@
 
 -- Semester
 INSERT INTO semesters (id, code, name) VALUES
-  ('00000000-0000-0000-0000-000000000001', '20252', 'Học kỳ 2 năm 2024-2025')
+  ('00000000-0000-0000-0000-000000000001', '20252', 'Học kỳ 2 năm học 2025-2026')
 ON CONFLICT (code) DO NOTHING;
 
 -- Subject
 INSERT INTO subjects (id, semester_id, code, name) VALUES
   ('00000000-0000-0000-0001-000000000001',
    '00000000-0000-0000-0000-000000000001',
-   'RIPT1320', 'Kỹ năng mềm')
+   'RIPT1320', 'Nhập môn AIoT')
 ON CONFLICT (semester_id, code) DO NOTHING;
 
 -- Credit class

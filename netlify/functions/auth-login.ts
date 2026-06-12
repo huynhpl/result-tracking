@@ -14,39 +14,41 @@ export const handler: Handler = async (event) => {
     return error(400, 'invalid_json', 'Invalid JSON body')
   }
 
-  if (body.role === 'admin') {
-    if (body.username !== 'admin' || body.password !== 'admin') {
-      return error(401, 'invalid_credentials', 'Invalid admin credentials')
-    }
-    const token = signToken({ role: 'admin', name: 'Administrator' })
-    return json(200, { ok: true, role: 'admin', name: 'Administrator' }, {
+  const { identifier, password, dateOfBirth } = body as {
+    identifier?: string
+    password?: string
+    dateOfBirth?: string
+  }
+
+  if (!identifier) return error(400, 'validation_error', 'identifier is required')
+
+  // Admin: identifier=huynhpl + password
+  if (identifier === 'huynhpl') {
+    if (password !== 'huynhpl') return error(401, 'invalid_credentials', 'Sai tên đăng nhập hoặc mật khẩu')
+    const token = signToken({ role: 'admin', name: 'Huỳnh Phú Lợi' })
+    return json(200, { ok: true, role: 'admin', name: 'Huỳnh Phú Lợi' }, {
       'Set-Cookie': makeSessionCookie(token),
     })
   }
 
-  if (body.role === 'student') {
-    const { studentCode, dateOfBirth } = body as { studentCode?: string; dateOfBirth?: string }
-    if (!studentCode || !dateOfBirth) {
-      return error(400, 'validation_error', 'studentCode and dateOfBirth are required')
-    }
+  // Student: identifier=studentCode + dateOfBirth
+  if (!dateOfBirth) return error(400, 'validation_error', 'dateOfBirth is required for student login')
 
-    const { data: student, error: dbErr } = await supabase
-      .from('students')
-      .select('id, student_code, first_name, last_name, date_of_birth')
-      .eq('student_code', studentCode)
-      .single()
+  const { data: student, error: dbErr } = await supabase
+    .from('students')
+    .select('id, student_code, first_name, last_name, date_of_birth')
+    .eq('student_code', identifier)
+    .single()
 
-    if (dbErr || !student) return error(401, 'invalid_credentials', 'Invalid student ID or date of birth')
+  if (dbErr || !student) return error(401, 'invalid_credentials', 'Sai mã sinh viên hoặc ngày sinh')
 
-    const dobFromDB = new Date(student.date_of_birth).toISOString().split('T')[0]
-    if (dobFromDB !== dateOfBirth) return error(401, 'invalid_credentials', 'Invalid student ID or date of birth')
+  const dobFromDB = new Date(student.date_of_birth).toISOString().split('T')[0]
+  if (dobFromDB !== dateOfBirth) return error(401, 'invalid_credentials', 'Sai mã sinh viên hoặc ngày sinh')
 
-    const fullName = `${student.last_name} ${student.first_name}`
-    const token = signToken({ role: 'student', studentCode, name: fullName })
-    return json(200, { ok: true, role: 'student', studentCode, name: fullName }, {
-      'Set-Cookie': makeSessionCookie(token),
-    })
-  }
-
-  return error(400, 'validation_error', 'role must be "student" or "admin"')
+  const fullName = `${student.last_name} ${student.first_name}`
+  const studentCode = student.student_code
+  const token = signToken({ role: 'student', studentCode, name: fullName })
+  return json(200, { ok: true, role: 'student', studentCode, name: fullName }, {
+    'Set-Cookie': makeSessionCookie(token),
+  })
 }
